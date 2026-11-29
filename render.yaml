@@ -1,0 +1,55 @@
+# Standalone dashboard and API on one hosted HTTPS origin.
+services:
+  - type: web
+    name: clinicvaani-hosted
+    runtime: node
+    rootDir: frontend
+    plan: free
+    region: singapore
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    numInstances: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL
+        value: same-origin
+      - key: VITE_API_KEY
+        value: ""
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: BOLNA_API_KEY
+        sync: false
+      - key: BOLNA_SECRET
+        generateValue: true
+      - key: BOLNA_AGENT_ID
+        sync: false
+      - key: BOLNA_TELEPHONY_PROVIDER
+        value: plivo
+      - key: BOLNA_LLM_PROVIDER
+        value: google
+      - key: BOLNA_LLM_MODEL
+        value: gemini-2.5-flash
+      - key: BOLNA_TTS_MODEL
+        value: bulbul:v3
+      - key: BOLNA_TTS_VOICE
+        value: priya
+      - key: BOLNA_STT_MODEL
+        value: saaras:v4
+      - key: BOLNA_LANGUAGE
+        value: hi
+      - key: STORE
+        value: file
+      - key: SEED_DEMO_DATA
+        value: "false"
+      - key: CARE_AUTOMATIONS
+        value: "false"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: RETENTION_TRANSCRIPT_DAYS
+        value: "7"
+# Before real patient use, set SHEET_ID + GOOGLE_SERVICE_ACCOUNT_JSON and
+# STORE=sheets, or attach a persistent disk. Free service disks are ephemeral.

@@ -1,0 +1,13 @@
+**/node_modules/
+**/.env
+**/.env.*
+!**/.env.example
+**/.local/
+**/.data/
+**/dist/
+**/dist-*/
+**/*.tsbuildinfo
+**/.DS_Store
+*.zip
+*.pdf
+TEAM-PLAN.md

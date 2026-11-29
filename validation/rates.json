@@ -1,0 +1,7 @@
+{
+  "perMinuteInr": null,
+  "perCallInr": null,
+  "source": "",
+  "_measured": "Bolna account, 21 Nov 2026: voice agent 3.5c + telephony 0.5c + platform 2.0c = 6.0 US cents/min. The agent page reports $0.058/min for our exact configuration (Sarvam speech, Gemini, India routing). Multiply by the day's USD-INR rate to get perMinuteInr - left unconverted on purpose rather than baking in a stale exchange rate.",
+  "_note": "Fill from real invoices only. perMinuteInr is everything that scales with call length (telephony + STT + TTS + LLM tokens). perCallInr is everything charged once (WhatsApp template, provider per-call fee). Set `source` to where the numbers came from, e.g. 'Bolna dashboard 21 Nov, Meta pricing page for India utility templates'. While these are null the report prints 'not calculated' instead of a made-up figure."
+}

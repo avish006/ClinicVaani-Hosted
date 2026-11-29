@@ -1,0 +1,15 @@
+[
+  "/api/clinic",
+  "/api/usage",
+  "/api/onboarding",
+  "/api/live-calls",
+  "/api/dashboard/stats",
+  "/api/dashboard/calls-per-day?days=7",
+  "/api/dashboard/call-outcomes",
+  "/api/dashboard/cost?days=30",
+  "/api/calls",
+  "/api/appointments",
+  "/api/doctors",
+  "/api/agent/metrics",
+  "/api/care/overview"
+]

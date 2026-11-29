@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="ClinicVaani is an AI phone receptionist for clinics. It answers every call, books appointments, and confirms on WhatsApp in Hindi, English and Hinglish."
+    />
+    <title>ClinicVaani: the AI receptionist for your clinic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Apply the saved theme before first paint so there is no flash.
+      (function () {
+        try {
+          // Carry existing preferences and sessions across the product rename.
+          ["-theme", ".token"].forEach(function (suffix) {
+            var previous = "dhwani" + suffix;
+            var current = "clinicvaani" + suffix;
+            var value = localStorage.getItem(previous);
+            if (value !== null) {
+              if (localStorage.getItem(current) === null) localStorage.setItem(current, value);
+              localStorage.removeItem(previous);
+            }
+          });
+          var t = localStorage.getItem("clinicvaani-theme");
+          if (t === "dark") document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
