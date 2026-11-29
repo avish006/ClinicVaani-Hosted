@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Loader2, Phone, PhoneCall, Send, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -12,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WaveMark } from "@/components/Logo";
 import { callMeWithAgent, chatWithAgent, getClinic } from "@/lib/api";
-import { USE_LIVE_API } from "@/lib/config";
+import { STAFF_CALL_SETTINGS, USE_LIVE_API } from "@/lib/config";
+import { getToken } from "@/lib/http";
 import type { AgentMessage } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +49,7 @@ export function TryAgentDock() {
   const clinicQ = useQuery({ queryKey: ["clinic"], queryFn: getClinic });
   const greeting = clinicQ.data?.agent?.greeting || clinicQ.data?.greeting || FALLBACK_GREETING;
   const agentName = clinicQ.data?.agent?.name || "ClinicVaani";
+  const workspace = getToken().startsWith("ws1.");
 
   const [messages, setMessages] = useState<ChatLine[]>([]);
   const [sessionId, setSessionId] = useState(newSession);
@@ -119,7 +122,7 @@ export function TryAgentDock() {
             <div className="text-left">
               <DialogTitle className="text-[15px]">Talk to {agentName}</DialogTitle>
               <DialogDescription className="text-[12px]">
-                {USE_LIVE_API
+                {USE_LIVE_API && !workspace
                   ? "The same receptionist that answers your phone, in text"
                   : "A text demo of the receptionist flow"}
               </DialogDescription>
@@ -228,21 +231,25 @@ export function TryAgentDock() {
               </form>
             ) : (
               <div className="mb-2 flex items-center justify-between gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 text-[12px]"
-                  onClick={() =>
-                    USE_LIVE_API
-                      ? setCallOpen(true)
-                      : toast.info("Connect the backend to hear the real agent.", {
-                          description: "Set VITE_API_BASE_URL and BOLNA_API_KEY.",
-                        })
-                  }
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  Call the live agent
-                </Button>
+                {workspace ? (
+                  <Link to={STAFF_CALL_SETTINGS} className="text-xs underline">Staff sign-in for live calls</Link>
+                ) : (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 text-[12px]"
+                    onClick={() =>
+                      USE_LIVE_API
+                        ? setCallOpen(true)
+                        : toast.info("Connect the backend to hear the real agent.", {
+                            description: "Set VITE_API_BASE_URL and BOLNA_API_KEY.",
+                          })
+                    }
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    Call the live agent
+                  </Button>
+                )}
                 <Button variant="ghost" size="sm" className="h-8 text-[12px] text-ink3" onClick={reset}>
                   <X className="h-3.5 w-3.5" /> Reset
                 </Button>

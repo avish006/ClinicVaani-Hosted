@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { Loader2, LockKeyhole } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Desk } from "./Desk";
@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorState } from "@/components/StateViews";
 import { getAuthStatus, signIn } from "@/lib/api";
-import { AUTH_EXPIRED_EVENT } from "@/lib/http";
+import { AUTH_EXPIRED_EVENT, getToken } from "@/lib/http";
 
 /**
  * Guards the dashboard. When the backend has ADMIN_PASSWORD set, staff sign in
@@ -17,6 +17,8 @@ import { AUTH_EXPIRED_EVENT } from "@/lib/http";
  */
 export function AuthGate({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
+  const [params] = useSearchParams();
+  const staffRequested = params.get("staff") === "1";
   const status = useQuery({ queryKey: ["auth-status"], queryFn: getAuthStatus, staleTime: Infinity, retry: 1 });
 
   useEffect(() => {
@@ -26,6 +28,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
     window.addEventListener(AUTH_EXPIRED_EVENT, expired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, expired);
   }, [qc]);
+
+  if (staffRequested && getToken().startsWith("ws1.")) return <SignIn />;
 
   if (status.isLoading) {
     return (
@@ -45,21 +49,13 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (status.data && "configured" in status.data && status.data.configured === false) return <Navigate to="/register" replace />;
   if (status.data?.required && !status.data.authenticated) {
-    if (new URLSearchParams(window.location.search).get("staff") !== "1") return <Navigate replace to="/login" />;
-    return (
-      <SignIn
-        onSignedIn={() => {
-          qc.removeQueries({predicate:q => q.queryKey[0] !== "auth-status"});
-          void qc.invalidateQueries();
-        }}
-      />
-    );
+    return staffRequested ? <SignIn /> : <Navigate replace to="/login" />;
   }
   if (status.data?.role && status.data.role !== "owner") return <main className="mx-auto max-w-4xl p-6"><Desk /></main>;
   return <>{children}</>;
 }
 
-function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
+function SignIn() {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [error, setError] = useState("");
@@ -71,8 +67,9 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
     setBusy(true);
     setError("");
     try {
-      await signIn(password,username);
-      onSignedIn();
+      await signIn(password, username);
+      // Reopen the page with the staff session and an empty dashboard cache.
+      window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't sign in.");
       setBusy(false);
@@ -89,7 +86,7 @@ function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
           <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-surface2">
             <LockKeyhole className="h-4 w-4 text-ink2" />
           </span>
-          <h1 className="text-lg font-semibold text-ink">Sign in to the clinic dashboard</h1>
+          <h1 className="text-lg font-semibold text-ink">Live clinic staff sign-in</h1>
           <p className="mt-1 text-[13px] text-ink3">Calls, appointments and patient details are behind this login.</p>
           <Link to="/register" className="mt-4 block text-sm underline">Register a clinic or sign in to your registered clinic</Link>
           <div className="mt-5">

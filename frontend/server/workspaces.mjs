@@ -296,6 +296,8 @@ export async function workspaceRequest(req, url, readBody, store) {
         return { status: 201, data: { configured: true } };
       }
       if (!configured) throw bad("Finish setting up your clinic first.", 409);
+      if (url.pathname === "/api/agent/call" && req.method === "POST")
+        throw bad("Sign in to the live clinic’s staff dashboard to place a phone call.", 403);
       if (url.pathname === "/api/workspace/exports") {
         if (demo) {
           if (req.method !== "GET") throw bad("External connections are disabled in the demo clinic.", 403);

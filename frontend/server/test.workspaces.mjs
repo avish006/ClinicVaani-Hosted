@@ -111,6 +111,7 @@ test("manual login, demo sessions, onboarding and clinic isolation", async () =>
     assert.equal((await api("appointments", second.token)).data.length, before.length);
     assert.equal((await api("appointments", a)).data.length, 1);
     assert.equal((await api("integrations", first.token)).data.bolna.configured, false);
+    assert.equal((await api("agent/call", first.token, { phone: "+910000000000" })).status, 403);
     assert.equal((await api("workspace/exports", first.token, {sheetId:"example"}, "PUT")).status, 403);
   } finally {
     server.closeAllConnections();

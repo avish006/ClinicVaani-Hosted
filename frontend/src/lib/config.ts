@@ -17,6 +17,8 @@ export const API_BASE_URL = sameOriginApi ? "" : configuredApi.replace(/\/+$/, "
 /** True when a live backend is configured. */
 export const USE_LIVE_API = sameOriginApi || API_BASE_URL.length > 0;
 
+export const STAFF_CALL_SETTINGS = "/app/settings?staff=1&tab=integrations";
+
 /** Optional bearer token, sent as `Authorization: Bearer <token>`. */
 export const API_KEY = import.meta.env.VITE_API_KEY ?? "";
 

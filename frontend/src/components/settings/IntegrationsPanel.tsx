@@ -3,6 +3,7 @@ import { getToken } from "@/lib/http";
 import { CalendarConnection } from "./CalendarConnection";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import {
   Bot,
   Database,
@@ -29,7 +30,7 @@ import {
   runRemindersNow,
   syncPhoneAgent,
 } from "@/lib/api";
-import { USE_LIVE_API } from "@/lib/config";
+import { STAFF_CALL_SETTINGS, USE_LIVE_API } from "@/lib/config";
 import { fullDateTime } from "@/lib/datetime";
 
 function Row({ k, v }: { k: string; v: ReactNode }) {
@@ -94,11 +95,12 @@ export function IntegrationsPanel() {
   if (q.isError || !q.data) return <ErrorState title="Couldn't load integrations" onRetry={() => q.refetch()} />;
 
   const { storage, bolna, messaging, llm, auth } = q.data;
+  const workspace = getToken().startsWith("ws1.");
   const phoneReady = bolna.configured && bolna.secretSet && !!bolna.publicUrl;
 
   return (
     <div className="grid gap-3 lg:grid-cols-2">
-      {getToken().startsWith("ws1.") ? <WorkspaceExports /> : <CalendarConnection />}
+      {workspace ? <WorkspaceExports /> : <CalendarConnection />}
       {/* Storage */}
       <Card>
         <CardHeader className="flex-row items-center justify-between">
@@ -128,8 +130,22 @@ export function IntegrationsPanel() {
         </CardContent>
       </Card>
 
-      {/* Phone agent */}
-      <Card>
+      {workspace && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PhoneCall className="h-4 w-4 text-ink3" /> Phone agent
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-ink2">Live Bolna calls use the live clinic’s staff account.</p>
+            <Button asChild variant="outline" size="sm">
+              <Link to={STAFF_CALL_SETTINGS}>Open live staff sign-in</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      {!workspace && <Card>
         <CardHeader className="flex-row items-center justify-between">
           <CardTitle className="flex items-center gap-2">
             <PhoneCall className="h-4 w-4 text-ink3" /> Phone agent
@@ -204,7 +220,7 @@ export function IntegrationsPanel() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
 
       {/* Messages */}
       <Card>

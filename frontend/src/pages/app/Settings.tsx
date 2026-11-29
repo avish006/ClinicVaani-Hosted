@@ -1,5 +1,5 @@
 import { PlanComparison } from "@/components/PlanComparison";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -69,7 +69,8 @@ function availabilitySummary(doctor: Doctor): string {
 
 export default function Settings() {
   const qc = useQueryClient();
-  const [tab, setTab] = useState("clinic");
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(() => searchParams.get("tab") === "integrations" ? "integrations" : "clinic");
   const [draft, setDraft] = useState<Clinic | null>(null);
   const [doctorDialogOpen, setDoctorDialogOpen] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);

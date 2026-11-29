@@ -461,6 +461,7 @@ export async function getAuthStatus(): Promise<AuthStatus> {
 export async function signIn(password: string, username = ""): Promise<void> {
   const res = await http<{ token: string }>("/api/auth/login", {
     method: "POST",
+    headers: { Authorization: "" },
     body: JSON.stringify({ password, username }),
   });
   setToken(res.token);
