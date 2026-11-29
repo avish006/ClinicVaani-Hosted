@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type Connection = {
+  demo?: boolean;
   email?: string;
   tab: string;
   pairing: string;
@@ -93,8 +94,7 @@ export function WorkspaceExports() {
             </>
           ) : (
             <p>
-              Configure a Google service account on the clinic API to enable
-              workspace sync.
+              {s.demo ? "External connections are disabled in the demo clinic." : "Configure a Google service account on the clinic API to enable workspace sync."}
             </p>
           ))}
         {connect.error && <p role="alert">{connect.error.message}</p>}

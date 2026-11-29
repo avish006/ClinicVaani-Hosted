@@ -35,7 +35,7 @@ import type {
 } from "@/types";
 import { setClinicOffset } from "./datetime";
 import { USE_LIVE_API } from "./config";
-import { http, httpBlob, qs, setToken } from "./http";
+import { ApiError, getToken, http, httpBlob, qs, setToken } from "./http";
 import * as mock from "./api.mock";
 
 // ===========================================================================
@@ -441,9 +441,18 @@ export async function getRecording(recordingUrl: string): Promise<Blob | null> {
 /** GET /api/auth/status -> AuthStatus */
 export async function getAuthStatus(): Promise<AuthStatus> {
   if (USE_LIVE_API) {
-    const status = await http<AuthStatus>("/api/auth/status");
-    setClinicOffset(status.utcOffset);
-    return status;
+    const session = getToken();
+    try {
+      const status = await http<AuthStatus>("/api/auth/status");
+      setClinicOffset(status.utcOffset);
+      return status;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && session.startsWith("ws1.") && getToken() === session) {
+        setToken("");
+        return { required: true, authenticated: false };
+      }
+      throw error;
+    }
   }
   return { required: false, authenticated: true };
 }

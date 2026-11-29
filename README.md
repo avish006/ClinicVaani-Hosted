@@ -35,15 +35,13 @@ Two more: speech is processed **in India** (Sarvam), and triage is a rule list t
 
 ## Register a clinic
 
-Open **Register your clinic** on the home page. Create a clinic username and password or use Google when the deployment owner has enabled it. Use the same sign-in method when you return.
+Open **Register your clinic** on the home page. Create a clinic username and password. Returning clinic users can use **Sign in**. For a demo, open **Sign in**, enter username `demo` and password `VaaniDemo2026`, and select **Sign in**. Each demo login opens an isolated clinic with fictional data for up to two hours. Its phone and external integrations are disabled.
 
 1. Enter the clinic name, reception phone number and the address patients should visit.
 2. Enter the first doctor's name, speciality, working days, opening and closing times, and appointment length. Times use India Standard Time.
 3. Select **Create clinic and open dashboard**. The calendar starts empty. Book a visit from Appointments or change the hours in Settings.
 
 Existing staff use the original dashboard sign-in. Newly registered clinics have separate records. Phone, messaging and calendar credentials from the original clinic are not provisioned for new clinics.
-
-**Enable Google sign-in.** Create a Web application OAuth client in the clinic's Google Cloud project. Add the production dashboard origin to Authorized JavaScript origins. In the original deployment owner's dashboard, open Settings → Integrations → Google sign-in and save the public client ID. Alternatively set `GOOGLE_CLIENT_ID` on the API. For deployments with Google OAuth in testing mode, add the doctor's account as a test user. [Google setup guide](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid)
 
 **Workspace storage.** Registered clinics use the API's configured persistent store. Account lookup keys, sessions and encrypted clinic snapshots use the deployment's stable `AUTH_SECRET` (falling back to `ADMIN_PASSWORD` when unset). Preserve this key with backups; changing it requires a key migration. Run one API replica for this storage model.
 

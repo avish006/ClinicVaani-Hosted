@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Logo } from "@/components/Logo";
@@ -6,19 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { http, getToken, setToken } from "@/lib/http";
 import { USE_LIVE_API } from "@/lib/config";
-
-type GoogleIdentity = {
-  initialize(config: {
-    client_id: string;
-    callback: (result: { credential: string }) => void;
-  }): void;
-  renderButton(el: HTMLElement, options: Record<string, string>): void;
-};
-declare global {
-  interface Window {
-    google?: { accounts: { id: GoogleIdentity } };
-  }
-}
+import { getAuthStatus } from "@/lib/api";
+import demoLogin from "@/lib/demo-login.json";
 
 const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const initial = {
@@ -52,23 +41,16 @@ export default function RegisterClinic() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [client, setClient] = useState("");
-  const googleBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
     async function start() {
       if (!USE_LIVE_API)
         throw new Error("Registration requires a live clinic API.");
       if (getToken().startsWith("ws1.")) {
-        const s = await http<{ configured: boolean }>("/api/auth/status");
-        if (!active) return;
+        const s = await getAuthStatus();
+        if (!active || !s.authenticated) return;
         if (s.configured) return goDashboard();
         setStep(1);
-      } else {
-        const r = await http<{ googleClientId: string }>(
-          "/api/workspace/config",
-        );
-        if (active) setClient(r.googleClientId);
       }
     }
     start()
@@ -82,18 +64,6 @@ export default function RegisterClinic() {
       active = false;
     };
   }, []);
-  async function signInWithGoogle() {
-    setBusy(true);
-    setError("");
-    try {
-      const { googleCredential } = await import("../lib/firebase-login");
-      await identify("firebase", { credential: await googleCredential() });
-    } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
-    }
-  }
   async function identify(action: string, body: object) {
     setBusy(true);
     setError("");
@@ -112,40 +82,6 @@ export default function RegisterClinic() {
       setBusy(false);
     }
   }
-  useEffect(() => {
-    if (!client || step || checking) return;
-    const render = () => {
-      if (!googleBox.current || !window.google) return;
-      window.google.accounts.id.initialize({
-        client_id: client,
-        callback: (r) => void identify("google", { credential: r.credential }),
-      });
-      window.google.accounts.id.renderButton(googleBox.current, {
-        theme: "outline",
-        size: "large",
-      });
-    };
-    let script = document.querySelector<HTMLScriptElement>(
-      'script[src="https://accounts.google.com/gsi/client"]',
-    );
-    if (!script) {
-      script = document.createElement("script");
-      script.src = "https://accounts.google.com/gsi/client";
-      script.async = true;
-      document.head.appendChild(script);
-    }
-    const failed = () =>
-      setError(
-        "Google sign-in could not load. Reload to try again or use your clinic username.",
-      );
-    script.addEventListener("load", render);
-    script.addEventListener("error", failed);
-    render();
-    return () => {
-      script.removeEventListener("load", render);
-      script.removeEventListener("error", failed);
-    };
-  }, [client, step, checking]);
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -265,17 +201,12 @@ export default function RegisterClinic() {
             ? "Step 1 of 2. Enter the details you give a patient when they call your front desk."
             : step === 2
               ? "Step 2 of 2. Add your first doctor and usual working hours. Times are in India Standard Time. You can edit these in Settings."
-              : "Use the same sign-in method each time to open your own clinic."}
+              : "Use your clinic username and password."}
         </p>
         {!checking && (
           <form onSubmit={submit} className="grid gap-4">
             {step === 0 && (
               <>
-                {client ? <div ref={googleBox} /> : <button type="button" disabled={busy} onClick={signInWithGoogle}
-                  className="flex items-center justify-center gap-3 rounded-xl border border-current px-4 py-3 font-semibold disabled:opacity-60">
-                  <img src="/google-g.svg" alt="" width="20" height="20" />
-                  Continue with Google
-                </button>}
                 <label className="grid gap-1 text-sm">
                   Clinic username
                   <Input
@@ -288,7 +219,7 @@ export default function RegisterClinic() {
                   />
                 </label>
                 <label className="grid gap-1 text-sm">
-                  Password (at least 10 characters)
+                  {mode === "login" ? "Password" : "Password (at least 10 characters)"}
                   <Input
                     required
                     type="password"
@@ -386,6 +317,21 @@ export default function RegisterClinic() {
               >
                 Back to clinic details
               </Button>
+            )}
+            {step === 0 && mode === "login" && USE_LIVE_API && (
+              <aside className="rounded-xl border border-line bg-surface2 p-4 text-sm">
+                <p className="font-semibold">Try the demo clinic</p>
+                <p className="mt-1 text-ink2">Each sign-in opens a fresh sample clinic. Use fictional patient details.</p>
+                <dl className="my-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt>Username</dt><dd className="font-mono">{demoLogin.username}</dd>
+                  <dt>Password</dt><dd className="font-mono">{demoLogin.password}</dd>
+                </dl>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => {
+                  setUsername(demoLogin.username);
+                  setPassword(demoLogin.password);
+                  setError("");
+                }}>Fill demo credentials</Button>
+              </aside>
             )}
             {step === 0 && (
               <Link

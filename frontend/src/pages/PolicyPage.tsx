@@ -7,7 +7,7 @@ export const policies = {
     title: "Privacy policy",
     intro: "What happens to the details you share when you set up a clinic, call reception, or book an appointment.",
     sections: [
-      ["When a clinic signs up", "We use the clinic name, address, reception number, doctor details and working hours to set up the booking desk. Signing in with Google gives the service an account identifier so it can reopen the same workspace. Your browser stores a session token to keep you signed in."],
+      ["When a clinic signs up", "We use the clinic name, address, reception number, doctor details and working hours to set up the booking desk. Your browser stores a session token to keep you signed in."],
       ["When a patient calls", "The clinic can use a caller’s name, phone number, chosen doctor, appointment time and call outcome to manage a booking. Depending on the clinic’s call setup, a transcript or recording may also be available to staff. Ask reception about recording before sharing sensitive details."],
       ["Where booking details go", "A connected voice provider processes the call. If the clinic enables WhatsApp, its messaging provider processes the recipient number and message. A clinic that connects Google Sheets or Calendar can export appointment details there. People with access to those destinations may see those details."],
       ["How long information stays", "The server’s default transcript cleanup period is 90 days. The operator can change that setting. Appointment records, provider recordings, messages and exported Google records have separate retention settings. Clearing a transcript does not erase those copies."],
@@ -29,7 +29,7 @@ export const policies = {
     title: "Data and security",
     intro: "How ClinicVaani protects clinic workspaces and what to check when you connect other tools.",
     sections: [
-      ["Signing in and separating clinics", "The server checks a signed session token to identify the clinic for a workspace request. Password-based clinic accounts use salted password hashes. Google sign-in tokens are verified by the backend before it issues a clinic session."],
+      ["Signing in and separating clinics", "The server checks a signed session token to identify the clinic for a workspace request. Password-based clinic accounts use salted password hashes."],
       ["How workspace records are stored", "The server encrypts saved clinic workspace snapshots with AES-256-GCM and a key derived for that workspace. This protection applies to those snapshots. A Google Sheet, calendar event or recording held by a provider has its own access controls."],
       ["Choosing who sees exports", "Use a clinic-controlled Sheet and Calendar. Check who can view or edit each destination before connecting it, including people who receive access through a shared link. Review those permissions again when a staff member leaves."],
       ["Using a shared reception computer", "Sign out when your shift ends and lock the device when you step away. Avoid downloading patient lists onto a shared computer. If someone else may have used an account, tell the clinic owner and review the account and connected Google sharing settings."],

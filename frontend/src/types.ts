@@ -325,6 +325,7 @@ export interface AgentTestRun {
 // --- Live backend: auth, integrations, the real agent ----------------------
 
 export interface AuthStatus {
+  configured?: boolean;
   role?: string;
   utcOffset?: string;
   required: boolean;

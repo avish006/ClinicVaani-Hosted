@@ -1,50 +1,17 @@
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
+import demoLogin from "../src/lib/demo-login.json" with { type: "json" };
 import { test } from "node:test";
 process.env.SKIP_DOTENV = "1";
 process.env.ADMIN_PASSWORD = "local-test-owner";
-process.env.GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
 process.env.STORE = "memory";
 const { createApiServer } = await import("./index.mjs");
-test("registration, Google verification, onboarding and clinic isolation", async () => {
+test("manual login, demo sessions, onboarding and clinic isolation", async () => {
   const server = createApiServer();
   await server.ready;
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   const base = "http://127.0.0.1:" + server.address().port;
-  const realFetch = fetch;
-  const { publicKey, privateKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-  });
-  globalThis.fetch = (url, options) =>
-    String(url).includes("/metadata/x509/securetoken") ? Promise.resolve(Response.json({
-      local: publicKey.export({ type: "spki", format: "pem" })
-    })) : String(url).includes("googleapis.com/oauth2/v3/certs")
-      ? Promise.resolve(
-          Response.json({
-            keys: [{ ...publicKey.export({ format: "jwk" }), kid: "local" }],
-          }),
-        )
-      : realFetch(url, options);
-  const jwt = (aud, extra = {}) => {
-    const enc = (x) => Buffer.from(JSON.stringify(x)).toString("base64url");
-    const part =
-      enc({ alg: "RS256", kid: "local" }) +
-      "." +
-      enc({
-        aud,
-        iss: "https://accounts.google.com",
-        sub: "12345",
-        exp: Date.now() / 1000 + 300,
-        ...extra,
-      });
-    return (
-      part +
-      "." +
-      sign("sha256", Buffer.from(part), privateKey).toString("base64url")
-    );
-  };
   async function api(path, token, body, method) {
-    const r = await realFetch(base + "/api/" + path, {
+    const r = await fetch(base + "/api/" + path, {
       method: method || (body ? "POST" : "GET"),
       headers: {
         "Content-Type": "application/json",
@@ -71,16 +38,12 @@ test("registration, Google verification, onboarding and clinic isolation", async
       ).status,
       401,
     );
-    assert.equal(
-      (await api("workspace/google", null, { credential: jwt("wrong-client") }))
-        .status,
-      401,
-    );
-    const b = (
-      await api("workspace/google", null, {
-        credential: jwt(process.env.GOOGLE_CLIENT_ID),
-      })
-    ).data.token;
+    for (const path of ["workspace/google", "workspace/firebase", "workspace-provider"]) {
+      assert.equal((await api(path, null, {}, path === "workspace-provider" ? "PUT" : "POST")).status, 404);
+    }
+    assert.equal((await api("workspace/config", null)).status, 404);
+    const otherAccount = { username: "second.clinic", password: "another-test-password" };
+    const b = (await api("workspace/register", null, otherAccount)).data.token;
     assert.ok(b);
     assert.equal((await api("clinic", b)).status, 409);
     const form = {
@@ -108,16 +71,7 @@ test("registration, Google verification, onboarding and clinic isolation", async
     assert.equal(summary.data["/api/dashboard/stats"].data.callsToday, 0);
     assert.deepEqual(summary.data["/api/appointments"].data, []);
     assert.equal((await api("workspace/overview", b, {paths:["/api/auth/status"]})).status, 422);
-    const project = "clinicvaani-auth-2026";
-    const firebaseClaims = {
-      iss: "https://securetoken.google.com/" + project,
-      sub: "firebase-user", iat: 100, auth_time: 100,
-      firebase: { sign_in_provider: "google.com", identities: { "google.com": ["12345"] } },
-    };
-    const exchange = aud => api("workspace/firebase", null, {credential: jwt(aud, firebaseClaims)});
-    assert.equal((await exchange("another-project")).status, 401);
-    const returning = await exchange(project);
-    assert.equal(returning.data.configured, true);
+    const returning = await api("workspace/login", null, otherAccount);
     assert.equal((await api("clinic", returning.data.token)).data.name, "South Clinic");
     const doctor = (await api("doctors", a)).data[0];
     assert.equal(doctor.name, "Test Doctor");
@@ -137,16 +91,28 @@ test("registration, Google verification, onboarding and clinic isolation", async
       (await api("workspace/login", null, account)).data.configured,
       true,
     );
-    assert.equal(
-      (
-        await api("workspace/google", null, {
-          credential: jwt(process.env.GOOGLE_CLIENT_ID),
-        })
-      ).data.configured,
-      true,
-    );
+    assert.equal((await api("workspace/register", null, demoLogin)).status, 409);
+    assert.equal((await api("workspace/login", null, {...demoLogin, password: "wrong-password"})).status, 401);
+    const first = (await api("workspace/login", null, demoLogin)).data;
+    const second = (await api("workspace/login", null, demoLogin)).data;
+    assert.equal(first.configured, true);
+    assert.ok(first.token && second.token && first.token !== second.token);
+    assert.equal((await api("auth/status", first.token)).data.authenticated, true);
+    assert.equal((await api("clinic", first.token)).data.name, "Sharma Family Clinic (Demo)");
+    const before = (await api("appointments", first.token)).data;
+    assert.ok(before.length > 0);
+    const demoDoctor = (await api("doctors", first.token)).data[0];
+    const created = await api("appointments", first.token, {
+      patientName: "Synthetic Demo Visitor", phone: "+910000000000", doctorId: demoDoctor.id,
+      startsAt: "2030-01-01T04:30:00Z", bookedBy: "staff",
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    assert.equal((await api("appointments", first.token)).data.length, before.length + 1);
+    assert.equal((await api("appointments", second.token)).data.length, before.length);
+    assert.equal((await api("appointments", a)).data.length, 1);
+    assert.equal((await api("integrations", first.token)).data.bolna.configured, false);
+    assert.equal((await api("workspace/exports", first.token, {sheetId:"example"}, "PUT")).status, 403);
   } finally {
-    globalThis.fetch = realFetch;
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
   }

@@ -1,15 +1,14 @@
+import demoLogin from "../src/lib/demo-login.json" with { type: "json" };
 import overviewPaths from "../src/lib/overview-paths.json" with { type: "json" };
 import { exportStatus, linkExport, startExportSync, syncExport } from "./workspace-exports.mjs";
 import {
   createCipheriv,
   createDecipheriv,
   createHmac,
-  createPublicKey,
   randomBytes,
   randomUUID,
   scrypt,
   timingSafeEqual,
-  verify,
 } from "node:crypto";
 import { promisify } from "node:util";
 import { Worker } from "node:worker_threads";
@@ -28,95 +27,14 @@ const bad = (message, status = 422) =>
 const prefix = "workspace:";
 const sessionPrefix = "ws1.";
 const locks = new Map();
-let publicKeys;
+const demos = new Map();
+const demoLifetime = 2 * 60 * 60_000;
 let activeWorkers = 0;
 export const workspaceToken = (req) =>
   (req.headers.authorization || "").startsWith("Bearer " + sessionPrefix);
-export const googleClientId = () =>
-  process.env.GOOGLE_CLIENT_ID || db.meta.workspaceGoogleClientId || "";
-
-const firebaseProject = "clinicvaani-auth-2026";
-let firebaseKeys;
-async function firebaseGoogleSubject(token) {
-  const invalid = () => bad("Please sign in with Google again.", 401);
-  if (typeof token !== "string" || token.length > 16384) throw invalid();
-  const parts = token.split(".");
-  if (parts.length !== 3) throw invalid();
-  let header, claims;
-  try {
-    [header, claims] = parts.slice(0, 2).map(p => JSON.parse(Buffer.from(p, "base64url")));
-  } catch { throw invalid(); }
-  if (header?.alg !== "RS256" || typeof header.kid !== "string") throw invalid();
-  if (!firebaseKeys || firebaseKeys.until <= Date.now()) {
-    const response = await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com", {signal: AbortSignal.timeout(8000)});
-    if (!response.ok) throw bad("Google sign-in is temporarily unavailable.", 503);
-    const ttl = Number(response.headers.get("cache-control")?.match(/max-age=(\d+)/)?.[1] || 60);
-    firebaseKeys = { certs: await response.json(), until: Date.now() + ttl * 1000 };
-  }
-  const cert = Object.hasOwn(firebaseKeys.certs, header.kid) && firebaseKeys.certs[header.kid];
-  if (!cert || !verify("RSA-SHA256", Buffer.from(parts.slice(0,2).join(".")), cert, Buffer.from(parts[2], "base64url"))) throw invalid();
-  const now = Date.now() / 1000;
-  const subject = claims?.firebase?.identities?.["google.com"]?.[0];
-  if (claims?.aud !== firebaseProject || claims.iss !== "https://securetoken.google.com/" + firebaseProject ||
-      !Number.isFinite(claims.exp) || claims.exp <= now || !Number.isFinite(claims.iat) || claims.iat > now ||
-      !Number.isFinite(claims.auth_time) || claims.auth_time > now || typeof claims.sub !== "string" || !claims.sub ||
-      claims.firebase?.sign_in_provider !== "google.com" || typeof subject !== "string" || !subject) throw invalid();
-  return subject;
-}
-
-async function googleSubject(credential) {
-  const parts = String(credential).split(".");
-  if (parts.length !== 3 || !googleClientId())
-    throw bad("Google sign-in is unavailable.", 401);
-  let header, claims;
-  try {
-    [header, claims] = parts
-      .slice(0, 2)
-      .map((x) => JSON.parse(Buffer.from(x, "base64url")));
-  } catch {
-    throw bad("Invalid Google sign-in.", 401);
-  }
-  if (!publicKeys || publicKeys.until < Date.now()) {
-    const r = await fetch("https://www.googleapis.com/oauth2/v3/certs", {
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) throw bad("Google sign-in is temporarily unavailable.", 503);
-    const ttl = Number(
-      /max-age=(\d+)/.exec(r.headers.get("cache-control") || "")?.[1] || 300,
-    );
-    publicKeys = {
-      keys: (await r.json()).keys,
-      until: Date.now() + ttl * 1000,
-    };
-  }
-  const jwk = publicKeys.keys.find(
-    (k) => k.kid === header.kid && k.kty === "RSA",
-  );
-  if (
-    header.alg !== "RS256" ||
-    !jwk ||
-    !verify(
-      "RSA-SHA256",
-      Buffer.from(parts.slice(0, 2).join(".")),
-      createPublicKey({ key: jwk, format: "jwk" }),
-      Buffer.from(parts[2], "base64url"),
-    ) ||
-    !["accounts.google.com", "https://accounts.google.com"].includes(
-      claims.iss,
-    ) ||
-    claims.aud !== googleClientId() ||
-    !Number.isFinite(claims.exp) ||
-    claims.exp <= Date.now() / 1000 ||
-    typeof claims.sub !== "string" ||
-    !claims.sub
-  )
-    throw bad("Google could not verify this sign-in.", 401);
-  return claims.sub;
-}
-
-function issue(id) {
+function issue(id, exp = Date.now() + 7 * 86400000) {
   const payload = Buffer.from(
-    JSON.stringify({ id, exp: Date.now() + 7 * 86400000 }),
+    JSON.stringify({ id, exp }),
   ).toString("base64url");
   return (
     sessionPrefix +
@@ -132,7 +50,7 @@ function owner(req) {
   if (!same(hmac("session", payload), Buffer.from(sig, "base64url")))
     throw bad("Please sign in again.", 401);
   const { id, exp } = JSON.parse(Buffer.from(payload, "base64url"));
-  if (exp <= Date.now() || !db.meta[prefix + id])
+  if (exp <= Date.now() || (!demos.has(id) && !db.meta[prefix + id]))
     throw bad("Please sign in again.", 401);
   return id;
 }
@@ -142,34 +60,32 @@ export async function authenticate(action, body, store) {
       "Set a stable AUTH_SECRET on the clinic server to enable registration.",
       503,
     );
-  let identity, hash, salt;
-  if (action === "firebase") identity = "google:" + await firebaseGoogleSubject(body.credential);
-  else if (action === "google")
-    identity = "google:" + (await googleSubject(body.credential));
-  else {
-    const username = String(body.username || "")
-      .trim()
-      .toLowerCase();
-    if (!/^[a-z0-9._-]{3,64}$/.test(username))
-      throw bad(
-        "Use 3–64 letters, numbers, dots, dashes or underscores for your username.",
-      );
-    if (
-      typeof body.password !== "string" ||
-      body.password.length > 128 ||
-      body.password.length < 10
-    )
-      throw bad("Use a password between 10 and 128 characters.");
-    identity = "password:" + username;
+  const username = String(body.username || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,64}$/.test(username))
+    throw bad("Use 3–64 letters, numbers, dots, dashes or underscores for your username.");
+  if (typeof body.password !== "string" || body.password.length > 128 || body.password.length < 10)
+    throw bad("Use a password between 10 and 128 characters.");
+
+  if (username === demoLogin.username) {
+    if (action === "register") throw bad("Choose a username other than the reserved demo username.", 409);
+    if (body.password === demoLogin.password) {
+      const now = Date.now();
+      for (const [id, session] of demos) {
+        if (session.expires <= now) demos.delete(id);
+      }
+      if (demos.size >= 128) throw bad("All demo sessions are in use. Please try again later.", 503);
+      const id = "demo-" + randomUUID();
+      const expires = now + demoLifetime;
+      const state = seed({ demo: true });
+      state.clinic.name = "Sharma Family Clinic (Demo)";
+      demos.set(id, { expires, state });
+      return { token: issue(id, expires), configured: true };
+    }
   }
-  const key = prefix + "login:" + hmac("login", identity).toString("hex");
-  if (action === "login" || action === "register") {
-    salt =
-      action === "login"
-        ? db.meta[key]?.salt || "missing-account"
-        : randomBytes(16).toString("hex");
-    hash = (await derive(body.password, salt, 32)).toString("hex");
-  }
+
+  const key = prefix + "login:" + hmac("login", "password:" + username).toString("hex");
+  const salt = action === "login" ? db.meta[key]?.salt || "missing-account" : randomBytes(16).toString("hex");
+  const hash = (await derive(body.password, salt, 32)).toString("hex");
   let account = db.meta[key];
   if (
     action === "login" &&
@@ -179,7 +95,7 @@ export async function authenticate(action, body, store) {
   if (action === "register" && account)
     throw bad("That username is already in use.", 409);
   if (!account) {
-    account = { id: randomUUID(), ...(hash && { salt, hash }) };
+    account = { id: randomUUID(), salt, hash };
     db.meta[key] = account;
     db.meta[prefix + account.id] = { chunks: 0 };
     store.saveTable("meta");
@@ -192,6 +108,8 @@ export async function authenticate(action, body, store) {
 }
 
 function load(id) {
+  const demo = demos.get(id);
+  if (demo) return demo.state;
   const head = db.meta[prefix + id];
   let data = "";
   for (let i = 0; i < head.chunks; i++) data += db.meta[prefix + id + ":" + i];
@@ -209,6 +127,12 @@ function load(id) {
   );
 }
 async function save(id, state, store) {
+  if (id.startsWith("demo-")) {
+    const demo = demos.get(id);
+    if (!demo) throw bad("Your demo session has ended. Please sign in again.", 401);
+    demo.state = state;
+    return;
+  }
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", hmac("data", id), iv);
   const encoded = Buffer.concat([
@@ -353,7 +277,8 @@ export async function workspaceRequest(req, url, readBody, store) {
   const task = previous
     .catch(() => {})
     .then(async () => {
-      const configured = !!db.meta[prefix + id].chunks;
+      const demo = demos.has(id);
+      const configured = demo || !!db.meta[prefix + id]?.chunks;
       if (url.pathname === "/api/auth/status")
         return {
           status: 200,
@@ -372,6 +297,10 @@ export async function workspaceRequest(req, url, readBody, store) {
       }
       if (!configured) throw bad("Finish setting up your clinic first.", 409);
       if (url.pathname === "/api/workspace/exports") {
+        if (demo) {
+          if (req.method !== "GET") throw bad("External connections are disabled in the demo clinic.", 403);
+          return { status: 200, data: { demo: true } };
+        }
         if (req.method === "PUT") {
           try { await linkExport(id,body,store); }
           catch(e){throw bad(e.message);}
@@ -402,7 +331,7 @@ export async function workspaceRequest(req, url, readBody, store) {
       });
       if (result.state) {
         await save(id, result.state, store);
-        void syncExport(id,load,store).catch(()=>{});
+        if (!demo) void syncExport(id,load,store).catch(()=>{});
       }
       return result;
     });

@@ -71,7 +71,7 @@ import {
   startCareScheduler,
   wireCare,
 } from "./care.mjs";
-import { authenticate, googleClientId, warmClinicWorker, scheduleWorkspaceExports, workspaceRequest, workspaceToken } from "./workspaces.mjs";
+import { authenticate, warmClinicWorker, scheduleWorkspaceExports, workspaceRequest, workspaceToken } from "./workspaces.mjs";
 import { createCalendarSync } from "./calendar.mjs";
 import { config, integrations } from "./config.mjs";
 import { feedbackStats, saveFeedback } from "./feedback.mjs";
@@ -233,16 +233,6 @@ route("GET", /^\/api\/public\/config$/, "public", (_req, res) =>
   })
 );
 
-route("PUT", /^\/api\/workspace-provider$/, "admin", async (req,res,_m,{store}) => {
-  if (!config.auth.adminPassword || !isAdmin(req) || process.env.CLINIC_WORKER === "1") return fail(res,403,"Deployment owner access required.");
-  if (process.env.GOOGLE_CLIENT_ID) return fail(res,409,"Google sign-in is configured by the host.");
-  const id=(await readBody(req))?.clientId;
-  if (typeof id !== "string" || !/^[a-zA-Z0-9-]{3,190}\.apps\.googleusercontent\.com$/.test(id)) return fail(res,422,"Enter a Google Web OAuth client ID.");
-  db.meta.workspaceGoogleClientId=id;
-  store.saveTable("meta");
-  await store.flush?.();
-  json(res,200,{googleClientId:id});
-});
 const calendar = createCalendarSync();
 route("GET", /^\/api\/integrations\/calendar$/, "admin", (_req, res) => json(res, 200, calendar.status()));
 route("PUT", /^\/api\/integrations\/calendar$/, "admin", async (req, res) => {
@@ -1188,12 +1178,8 @@ export function createApiServer({ store = createStore() } = {}) {
       }
     }
 
-    if (path === "/api/workspace/config" && req.method === "GET") {
-      warmClinicWorker();
-      return json(res,200,{googleClientId:googleClientId()});
-    }
     try {
-      const authAction = /^\/api\/workspace\/(register|login|google|firebase)$/.exec(path);
+      const authAction = /^\/api\/workspace\/(register|login)$/.exec(path);
       if (authAction && req.method === "POST") {
         const body = await readBody(req);
         if (!body) return fail(res,422,"Invalid sign-in request.");
@@ -1202,6 +1188,7 @@ export function createApiServer({ store = createStore() } = {}) {
         try {
           const result = await authenticate(authAction[1],body,store);
           loginSucceeded(req,accountKey);
+          warmClinicWorker();
           return json(res,200,result);
         } catch (error) {
           if (error.status === 401) loginFailed(req,accountKey);

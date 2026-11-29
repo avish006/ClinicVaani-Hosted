@@ -1,5 +1,4 @@
 import { WorkspaceExports } from "./WorkspaceExports";
-import { WorkspaceProvider } from "./WorkspaceProvider";
 import { getToken } from "@/lib/http";
 import { CalendarConnection } from "./CalendarConnection";
 import { useState, type ReactNode } from "react";
@@ -100,7 +99,6 @@ export function IntegrationsPanel() {
   return (
     <div className="grid gap-3 lg:grid-cols-2">
       {getToken().startsWith("ws1.") ? <WorkspaceExports /> : <CalendarConnection />}
-      {!getToken().startsWith("ws1.") && <WorkspaceProvider />}
       {/* Storage */}
       <Card>
         <CardHeader className="flex-row items-center justify-between">

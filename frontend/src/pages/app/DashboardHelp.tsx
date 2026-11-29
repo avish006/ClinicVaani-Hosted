@@ -15,7 +15,7 @@ const sections = [
       ],
       [
         "How do I get back to my clinic on another device?",
-        "Open Sign in and use the clinic username and password you chose during registration. If you registered using Google, choose the same Google account on a deployment where Google sign-in is enabled. Using a different sign-in method can open a separate clinic.",
+        "Open Sign in and use the clinic username and password you chose during registration. The demo credentials on the sign-in page open a sample clinic.",
       ],
     ],
   },
