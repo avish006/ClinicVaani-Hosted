@@ -35,8 +35,6 @@ const rng = makeRng(0x4aa7d0c);
 const rand = (min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
 const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)];
 
-export const DEMO_PHONE = "+91 98765 43210";
-
 // ---------------------------------------------------------------------------
 // Clinic
 // ---------------------------------------------------------------------------

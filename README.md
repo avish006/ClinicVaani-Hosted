@@ -1,14 +1,23 @@
 # ClinicVaani
 
-[![CI](https://github.com/harshit1arora/ClinicVaani-TechThon-2026/actions/workflows/ci.yml/badge.svg)](https://github.com/harshit1arora/ClinicVaani-TechThon-2026/actions/workflows/ci.yml)
+ClinicVaani is a multilingual voice receptionist and front desk for small clinics in India. It handles appointment requests in Hindi, English and Hinglish and shows bookings on a staff dashboard.
 
-ClinicVaani is a multilingual voice receptionist and front desk for small clinics in India. A patient can call in Hindi, English or Hinglish to ask about clinic hours or book a visit. Reception sees the appointment on the dashboard, and the patient can confirm, move or cancel it by replying to a WhatsApp reminder.
+## Run the demo
 
-## Team Waymakers
+From the repository root, with Docker running:
 
-Vellore Institute of Technology, Bhopal
+```sh
+docker compose up
+```
 
-Piyush Bhatia · Harshit Arora · Bhavit Arora · Kartikey Tiwari
+Open the main screen on [http://localhost:3000](http://localhost:3000). The first build downloads the app dependencies. It starts without an `.env` file or API keys. [.env.example](.env.example) lists the optional local port and hosted clinic link.
+
+Select **Log in**, then **Fill demo credentials → Sign in**. The sample username is `demo` and the password is `VaaniDemo2026`. Try booking in **Appointments** or use **Try the agent** for a text walkthrough. Each demo session starts with a fresh sample clinic and lasts up to two hours. Use synthetic patient details. Clinics registered locally persist in the Docker volume.
+
+## Phone calls
+
+- **Outbound test.** From the local demo, open **Settings → Integrations → Open live staff sign-in**. The link opens the hosted clinic, which uses its server-side Bolna key. Sign in with the hosted staff password, then use **Call me** with a number verified in the same Bolna account. Confirm a sample booking aloud and check **Appointments** in the hosted dashboard. [Hosted phone settings](https://clinicvaani-hosted.onrender.com/app/settings?staff=1&tab=integrations) · [Bolna trial rules](https://www.bolna.ai/ai-outbound-calling)
+- **Inbound patient calls.** Assign a number from Bolna or a supported carrier to the ClinicVaani agent. Patients can dial that number directly, or dial the clinic's usual number if the clinic forwards calls to it. The hosted demo has no inbound number assigned. [Bolna and Plivo inbound setup](https://docs.plivo.com/docs/audio-streaming/integration-guides/bolna)
 
 ## The problem
 
@@ -74,9 +83,9 @@ The owner's **Pilot results** shows a rolling 28-day window with counts and deno
 
 **Recording consent** shows the caller’s decision. With consent-managed Twilio recording configured, an explicit yes starts audio capture. Withdrawal or owner removal hides playback immediately and requests provider deletion. Staff can retry a failed deletion. Automatic carrier recording must be disabled separately before this mode is used. [Provider setup and verification](frontend/docs/PATIENT-JOURNEYS.md)
 
-## Try it locally
+## Develop with Node.js
 
-**Offline preview.** Open [preview.html](preview.html) from the extracted project to explore the dashboard with sample data.
+**Offline preview.** In `frontend`, run `npm ci` and `npm run build:preview`, then open `dist-preview/clinicvaani-preview.html`.
 
 **Connected dashboard.** Install Node.js 20 or later. From the repository root, start the API in one terminal:
 
@@ -119,4 +128,4 @@ These figures are proposed targets. Pilot results have yet to be measured.
 
 [Data protection and the DPDP Act](frontend/docs/DATA-PROTECTION.md) · [Scaling past one clinic](frontend/docs/SCALE.md) · [Competitors, and where we are behind](frontend/docs/COMPETITORS.md) · [Demo runbook](frontend/docs/DEMO.md) · [Validation harness](validation/README.md)
 
-The [Render blueprint](render.yaml) defines a static dashboard and a Node.js API. Configure the dashboard origin, API URL, storage and provider credentials for your deployment. Keep credentials and real patient records out of the GitHub repository. [Deployment guide](frontend/docs/GO-LIVE.md)
+The [Render blueprint](render.yaml) serves the dashboard and Node.js API at the same HTTPS origin. The host's environment holds the provider credentials. Configure persistent storage before using it for clinic records. [Deployment guide](frontend/docs/GO-LIVE.md)

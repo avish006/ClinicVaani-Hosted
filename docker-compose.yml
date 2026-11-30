@@ -1,0 +1,25 @@
+services:
+  clinicvaani:
+    build:
+      context: ./frontend
+      args:
+        VITE_HOSTED_CLINIC_ORIGIN: "${CLINICVAANI_HOSTED_ORIGIN:-https://clinicvaani-hosted.onrender.com}"
+    ports:
+      - "${CLINICVAANI_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      STORE: file
+      DATA_FILE: /app/data/clinic.json
+      SKIP_DOTENV: "1"
+      CARE_AUTOMATIONS: "false"
+    volumes:
+      - clinic-data:/app/data
+    init: true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  clinic-data:

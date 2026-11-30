@@ -55,8 +55,8 @@ safe by default:
 - Options, in increasing order of effort: keep an in-process lock around appointment writes; use a
   `LockService` in Apps Script; or move appointments to a real database (SQLite, Postgres, or a
   hosted option like Supabase) and keep Sheets as a mirror for the humans who like spreadsheets.
-- For a 15 day hackathon with one clinic, an in-process lock is enough. Write it down as a known
-  limitation rather than pretending it is solved.
+- The in-process lock serializes booking writes in one API process. Use shared transactional
+  storage before running multiple writers.
 
 **Dates go out as ISO 8601.** Sheets will happily reformat a date cell, so store appointment times
 as text, or normalise on read. The dashboard renders `Invalid Date` otherwise.

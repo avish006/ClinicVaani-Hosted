@@ -3,15 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Check, Copy, Phone } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { DEMO_PHONE } from "@/lib/mockData";
 import { getPublicConfig } from "@/lib/api";
-
-/** The real number from the backend once the phone agent is live, else the placeholder. */
-export function useDemoPhone(): { phone: string; live: boolean } {
-  const q = useQuery({ queryKey: ["public-config"], queryFn: getPublicConfig, staleTime: 5 * 60_000 });
-  const real = q.data?.demoPhone;
-  return { phone: real || DEMO_PHONE, live: Boolean(real && q.data?.voiceEnabled) };
-}
 import { cn } from "@/lib/utils";
 
 export function DemoNumberCard({
@@ -22,9 +14,11 @@ export function DemoNumberCard({
   tone?: "light" | "dark";
 }) {
   const [copied, setCopied] = useState(false);
-  const { phone, live } = useDemoPhone();
+  const { data } = useQuery({ queryKey: ["public-config"], queryFn: getPublicConfig, staleTime: 5 * 60_000 });
+  const phone = data?.voiceEnabled ? data.demoPhone : null;
 
   const copy = async () => {
+    if (!phone) return;
     try {
       await navigator.clipboard.writeText(phone);
       setCopied(true);
@@ -59,24 +53,24 @@ export function DemoNumberCard({
           <Phone className="h-4 w-4" />
         </span>
         <div>
-          <p className={cn("label", dark ? "text-night-mute" : "text-ink3")}>{live ? "Call the AI receptionist" : "Example phone number"}</p>
+          <p className={cn("label", dark ? "text-night-mute" : "text-ink3")}>Call the AI receptionist</p>
           <p
             className={cn(
               "tnum text-lg font-semibold tracking-tight",
               dark && "text-night-ink"
             )}
           >
-            {live ? (
+            {phone ? (
               <a href={`tel:${phone.replace(/\s/g, "")}`} className="hover:underline">
                 {phone}
               </a>
             ) : (
-              phone
+              "Public phone line unavailable"
             )}
           </p>
         </div>
       </div>
-      {live && <Button
+      {phone && <Button
         variant={dark ? "outline" : "subtle"}
         size="sm"
         onClick={copy}

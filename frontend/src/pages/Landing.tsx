@@ -19,7 +19,7 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Eyebrow } from "@/components/Stat";
 import { PhoneCallCard } from "@/components/landing/PhoneCallCard";
-import { DemoNumberCard, useDemoPhone } from "@/components/landing/DemoNumberCard";
+import { DemoNumberCard } from "@/components/landing/DemoNumberCard";
 import { Footer } from "@/components/landing/Footer";
 import {
   AgentVisual,
@@ -135,7 +135,6 @@ function Hero() {
           {showNumber && (
             <div className="mt-4 animate-rise">
               <DemoNumberCard tone="light" />
-              <DemoNumberNote />
             </div>
           )}
 
@@ -506,10 +505,10 @@ function Cta() {
           <Sparkles className="h-5 w-5" />
         </span>
         <h2 className="max-w-xl font-display text-[36px] leading-[1.02] tracking-[-0.02em] sm:text-[52px]">
-          Hear it answer your clinic's calls.
+          Try the appointment booking flow.
         </h2>
         <p className="max-w-md text-[14px] leading-relaxed text-night-mute">
-          View demo line and have a normal conversation.
+          Open the demo dashboard to check availability, book a sample appointment or chat with Vaani.
         </p>
         <Button asChild size="lg">
           <Link to="/app">
@@ -551,15 +550,3 @@ export default function Landing() {
     </div>
   );
 }
-
-function DemoNumberNote() {
-  const { live } = useDemoPhone();
-  return (
-    <p className="mt-2 text-[11.5px] text-night-mute">
-      {live
-        ? "A real call: speak Hindi, English or Hinglish and book an appointment."
-        : "Example number only. The public demo line is awaiting activation."}
-    </p>
-  );
-}
-

@@ -88,7 +88,7 @@ export function PhoneCallCard() {
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-semibold text-night-ink">Incoming call</p>
             <p className="tnum flex items-center gap-1.5 font-mono text-[11px] text-night-mute">
-              <Phone className="h-3 w-3" /> +91 98765 43210
+              <Phone className="h-3 w-3" /> Sample caller
             </p>
           </div>
           <span className="tnum flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 font-mono text-[11px] text-night-ink">

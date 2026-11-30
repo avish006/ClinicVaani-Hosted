@@ -5,7 +5,7 @@ import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { http, getToken, setToken } from "@/lib/http";
-import { USE_LIVE_API } from "@/lib/config";
+import { STAFF_CALL_SETTINGS, USE_LIVE_API } from "@/lib/config";
 import { getAuthStatus } from "@/lib/api";
 import demoLogin from "@/lib/demo-login.json";
 
@@ -336,9 +336,9 @@ export default function RegisterClinic() {
             {step === 0 && (
               <Link
                 className="text-center text-sm underline text-ink3"
-                to="/app?staff=1"
+                to={STAFF_CALL_SETTINGS}
               >
-                Original clinic staff sign-in
+                Live clinic staff sign-in
               </Link>
             )}
             {step > 0 && (
