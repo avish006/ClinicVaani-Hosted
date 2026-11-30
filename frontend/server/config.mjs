@@ -5,6 +5,7 @@
 // See server/.env.example for the full list with explanations.
 // ---------------------------------------------------------------------------
 
+import { readFileSync } from "node:fs";
 import { loadEnv } from "./env.mjs";
 
 loadEnv();
@@ -18,13 +19,19 @@ const bool = (k, fallback = false) => {
 
 function googleCredentials() {
   const raw = env("GOOGLE_SERVICE_ACCOUNT_JSON");
-  if (raw) {
+  const file = env("GOOGLE_SERVICE_ACCOUNT_JSON_FILE");
+  if (raw || file) {
     try {
-      const text = raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8");
-      const json = JSON.parse(text);
-      return { email: json.client_email, privateKey: json.private_key };
+      const text = raw
+        ? (raw.startsWith("{") ? raw : Buffer.from(raw, "base64").toString("utf8"))
+        : readFileSync(file, "utf8");
+      const { client_email, private_key } = JSON.parse(text);
+      if (typeof client_email !== "string" || !client_email || typeof private_key !== "string" || !private_key) {
+        throw new Error("The Google credential is missing its service-account email or private key.");
+      }
+      return { email: client_email, privateKey: private_key };
     } catch {
-      console.warn("[config] GOOGLE_SERVICE_ACCOUNT_JSON is set but is not valid JSON or base64 JSON");
+      console.warn("[config] Could not load the Google service-account JSON or secret file.");
     }
   }
   const email = env("GOOGLE_SERVICE_ACCOUNT_EMAIL");

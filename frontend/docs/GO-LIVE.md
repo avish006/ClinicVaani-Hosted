@@ -58,7 +58,7 @@ Run this after a restart: the tunnel URL changes each time and this keeps Bolna 
 | --- | --- |
 | Docker Compose | Copy the repository's `.env.example` to an ignored root `.env`. Run `docker compose up -d` after saving it. |
 | Node.js development | Set the variables in the ignored `frontend/server/.env` and restart the API. |
-| Hosted app | In Render, open the web service's **Environment** tab. Save the variables and deploy. Back up the existing file store before redeploying a service with records you need. |
+| Hosted app | In Render's **Environment** tab, upload the JSON under **Secret Files** and set `GOOGLE_SERVICE_ACCOUNT_JSON_FILE=/etc/secrets/<filename>`. Save the variables and deploy. Back up the existing file store before redeploying a service with records you need. |
 
 **Registered clinic.** Open **Settings → Integrations → Google Sheets and Calendar**. Follow the
 instructions to add the workspace pairing code to the Sheet tab and Calendar description. Enter both
