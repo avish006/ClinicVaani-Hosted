@@ -8,10 +8,12 @@ services:
       - "${CLINICVAANI_PORT:-3000}:3000"
     environment:
       PORT: "3000"
-      STORE: file
+      STORE: "${CLINICVAANI_STORE:-file}"
       DATA_FILE: /app/data/clinic.json
       SKIP_DOTENV: "1"
       CARE_AUTOMATIONS: "false"
+      SHEET_ID: "${SHEET_ID:-}"
+      GOOGLE_SERVICE_ACCOUNT_JSON: "${GOOGLE_SERVICE_ACCOUNT_JSON:-}"
     volumes:
       - clinic-data:/app/data
     init: true

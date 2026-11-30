@@ -44,23 +44,36 @@ npm run live    # tunnel + API + re-point the Bolna agent + dashboard, Ctrl+C st
 
 Run this after a restart: the tunnel URL changes each time and this keeps Bolna in step.
 
-## 2. Google Sheet (the data)
+## 2. Connect Google Sheets and Calendar
 
-1. In Google Cloud, create a project, enable the **Google Sheets API**, and create a **service account**.
-   Add a JSON key and download it.
-2. Create an empty Google Sheet. Share it with the service account's `client_email` as **Editor**.
-3. In `server/.env`:
-   ```bash
-   SHEET_ID=1AbC...            # from the sheet URL: /spreadsheets/d/<SHEET_ID>/edit
-   GOOGLE_SERVICE_ACCOUNT_JSON={"type":"service_account",...}   # the whole file on one line
-   ```
-4. Restart the API. It creates the tabs (`Appointments`, `Calls`, `Doctors`, `FAQs`, `Clinic`, `Knowledge`,
-   `Campaigns`, `Settings`), writes the headers, and seeds the clinic's starting configuration.
+1. In a Google Cloud project you control, enable the **Google Sheets API** and **Google Calendar API**.
+   Create a service account with a JSON key. Keep that key private.
+2. Create a dedicated Google Sheet and Calendar for each environment. Share the Sheet with the service
+   account's `client_email` as **Editor**. Share the Calendar with the same email and choose **Make
+   changes to events**. Copy its Calendar ID from **Settings → Integrate calendar**.
+3. Put the JSON key on one line or encode it as base64. Set `GOOGLE_SERVICE_ACCOUNT_JSON` in the
+   appropriate location below.
 
-The clinic can edit the sheet directly: a doctor's hours (`Mon-Sat 09:00-13:00, 17:00-20:00`), a fee, an
-FAQ. The API re-reads it every `SHEETS_REFRESH_SEC` (60 s) and the phone agent's prompt is updated.
-Extra columns the clinic adds are preserved. Run **exactly one** API instance: the double-booking guard
-lives in its memory.
+| App | Where to set the backend variables |
+| --- | --- |
+| Docker Compose | Copy the repository's `.env.example` to an ignored root `.env`. Run `docker compose up -d` after saving it. |
+| Node.js development | Set the variables in the ignored `frontend/server/.env` and restart the API. |
+| Hosted app | In Render, open the web service's **Environment** tab. Save the variables and deploy. Back up the existing file store before redeploying a service with records you need. |
+
+**Registered clinic.** Open **Settings → Integrations → Google Sheets and Calendar**. Follow the
+instructions to add the workspace pairing code to the Sheet tab and Calendar description. Enter both
+IDs and connect each destination. This exports appointment rows and mirrors upcoming appointments
+to Calendar while leaving the clinic's existing storage in place.
+
+**Hosted staff clinic.** Set `SHEET_ID` and `STORE=sheets` if Google Sheets should store the clinic's
+records. For a local Compose staff clinic the equivalent switch is `CLINICVAANI_STORE=sheets`.
+The API initializes the dedicated Sheet on startup. An existing file store needs a migration before
+switching its storage. In **Settings → Integrations → Google Calendar**, paste the dedicated Calendar
+ID and choose **Connect Google Calendar**. Book a fictional appointment in that staff dashboard and
+check the Sheet and Calendar event. Make schedule changes in ClinicVaani.
+
+The Sheet storage adapter refreshes clinic records every `SHEETS_REFRESH_SEC` (60 seconds by
+default). Run one API instance against each Sheet so the booking guard covers every write.
 
 ## 3. A public HTTPS URL
 

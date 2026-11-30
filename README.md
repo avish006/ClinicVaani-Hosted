@@ -19,6 +19,12 @@ Select **Log in**, then **Fill demo credentials → Sign in**. The sample userna
 - **Outbound test.** From the local demo, open **Settings → Integrations → Open live staff sign-in**. The link opens the hosted clinic, which uses its server-side Bolna key. Sign in with the hosted staff password, then use **Call me** with a number verified in the same Bolna account. Confirm a sample booking aloud and check **Appointments** in the hosted dashboard. [Hosted phone settings](https://clinicvaani-hosted.onrender.com/app/settings?staff=1&tab=integrations) · [Bolna trial rules](https://www.bolna.ai/ai-outbound-calling)
 - **Inbound patient calls.** Assign a number from Bolna or a supported carrier to the ClinicVaani agent. Patients can dial that number directly, or dial the clinic's usual number if the clinic forwards calls to it. The hosted demo has no inbound number assigned. [Bolna and Plivo inbound setup](https://docs.plivo.com/docs/audio-streaming/integration-guides/bolna)
 
+## Google Sheets and Calendar
+
+The local and hosted clinics can sync bookings to Google. Keep a separate spreadsheet and calendar for the local test so sample bookings stay out of the live clinic. The sample demo login uses fictional data. To connect Google, use a registered clinic or the live staff account.
+
+[Connect Google Sheets and Calendar](frontend/docs/GO-LIVE.md#2-connect-google-sheets-and-calendar)
+
 ## The problem
 
 When a receptionist is checking someone in, the next incoming call can go unanswered. A doctor taking leave creates a second problem: the person answering the phone, the appointment book and the patients already on the schedule all need the same information. A missed update can send a patient to a closed clinic or leave a newly freed slot empty.
